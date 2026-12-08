@@ -51,6 +51,29 @@ python block_images.py     \
     --no-solr-update \
     --no-api
 ```
+
+#### 4. Undo (unblock) one rule
+
+Remove the rule's row from the spreadsheet. Then run the command with the same URL and time columns the rule had (`--timestamp`, or `--from`/`--to`):
+
+```
+python block_images.py     \
+    --solr "pXX.arquivo.pt:8983,pYY.arquivo.pt:8983" \
+    --pathjson service_account.json \
+    --key <GOOGLE_SHEET_KEY> \
+    --worksheet "Requests" \
+    --unblock "example.pt" --from 2005 --to 2010 \
+    --no-solr-update
+```
+
+The `blocked` flag does not record which rule set it. So the script sets `blocked=0` only on images that match the rule, are blocked, and are not matched by any other rule in the spreadsheet. Only images matching the rule are touched.
+
+- If the rule is still in the spreadsheet, the script warns and ignores that row for this run. Remove the row, or the next block run will block those images again.
+- Without `--key` (no spreadsheet), it unblocks every blocked image matching the rule, even images other rules also cover. It prints a warning when it does this.
+
+It runs on every host in `--solr` and reports, for each host, how many blocked images match, how many another rule still covers (and which rules), and how many it unblocked. With `--no-solr-update` it only counts. Drop that flag to apply the change.
+
+The pages equivalent is `pages/update/update_block.py --unblock <entry> [--csv <block list>]`. Without `--csv` it unblocks every document the entry matches, even ones other rules also cover.
 ---
 ## `update_block.py`
 
