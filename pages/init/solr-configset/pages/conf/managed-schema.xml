@@ -125,7 +125,23 @@
 
     <field name="timeRange" type="pint" indexed="true" stored="true" multiValued="false"/>
     <field name="surts" type="string" indexed="true" stored="true" multiValued="true" tokenized="false"/>
-    <field name="urlTimestamp" type="string" indexed="true" stored="true" multiValued="true" tokenized="false"/>
+
+    <!-- One value per capture, in CDXJ order: "<surt> <timestamp> <collection>", with the timestamp as 14 zero-padded
+         digits (yyyyMMddHHmmss, UTC). Replaces urlTimestamp. Serves: the capture triples the API returns, the
+         url + timestamp reverse lookup (prefix "<surt> <timestamp> "), url prefix queries and url + time range
+         (term range with the surt fixed). See pages/schema-redesign-decisions.md. -->
+    <field name="surtTimestampCollection" type="string" indexed="true" stored="true" multiValued="true" docValues="false"/>
+    <!-- Time of every capture, second precision. Serves time range alone. -->
+    <field name="capturedTimestamps" type="pdates" indexed="true" stored="true" multiValued="true" docValues="true"/>
+    <!-- One long per (attribute key, capture day): (first 48 bits of SHA-256(key) << 16) | days since 1970-01-01.
+         Keys: "S:<host SURT prefix>" (host and subdomains), "E:<host SURT>" (exactly this host), "C:<collection>".
+         Serves domain + time range and collection + time range. Values are signed and can be negative. Built by the
+         indexer and sent as decimal strings; the update script only merges them. -->
+    <field name="attributeHashDay" type="plongs" indexed="true" stored="true" multiValued="true" docValues="true"/>
+    <!-- Host-level SURT terms of every capture: the host SURT, e.g. (pt,fccn,filesender,), plus each ancestor
+         without the closing ",)", e.g. (pt,fccn,filesender and (pt,fccn and (pt. Serves domain alone: an exact
+         host is the term "(pt,fccn,)", the host and its subdomains is the term "(pt,fccn". -->
+    <field name="surtDomains" type="string" indexed="true" stored="true" multiValued="true" docValues="false"/>
 
     <field name="inlinksInternal" type="pint" indexed="true" stored="true" multiValued="false"/>
     <field name="inlinksExternal" type="pint" indexed="true" stored="true" multiValued="false"/>
@@ -134,6 +150,9 @@
 
     <field name="captureCount" type="pint" indexed="true" stored="true" multiValued="false"/>
     <field name="surtOldest" type="string" indexed="true" stored="true" multiValued="false" tokenized="false"/>
+    <!-- Host-level SURT of surtOldest (everything up to and including the first ")"). Single-valued, so the API can
+         group (dedup) by domain (pwa-technologies#1619). Derived in update-script.js from the merged surtOldest. -->
+    <field name="surtDomainOldest" type="string" indexed="true" stored="true" multiValued="false" tokenized="false"/>
     <field name="titleString" type="string" indexed="true" stored="true" multiValued="false" tokenized="false"/>
     <field name="fileExtension" type="string" indexed="true" stored="true" multiValued="false" tokenized="false"/>
     <field name="language" type="string" indexed="true" stored="true" multiValued="false" tokenized="false"/>

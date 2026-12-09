@@ -1,0 +1,30 @@
+# Local Solr for developing the pages schema and update-script.js. Everything runs in Docker.
+#
+#   docker build --build-arg SOLR_VERSION=9.6.1 --target arquivo-solr -t arquivo-solr:9.6.1 ../../solr
+#   docker compose up -d
+#
+# The core "pages" is created from ../init/solr-configset/pages the first time the volume is empty. After editing
+# the configset, recreate it: docker compose down -v && docker compose up -d
+# Other containers (the indexer's output poster, the page-search-api) join the network "pages-dev" and reach Solr at
+# http://solr:8983/solr/pages
+services:
+  solr:
+    image: arquivo-solr:9.6.1
+    ports:
+      - "8983:8983"
+    environment:
+      SOLR_MODULES: scripting
+      SOLR_HEAP: 2g
+      # the Java security manager Solr enables by default stops the standalone Nashorn engine from being created
+      SOLR_SECURITY_MANAGER_ENABLED: "false"
+    volumes:
+      - ../init/solr-configset/pages:/configset:ro
+      - solr-data:/var/solr
+    command: ["solr-precreate", "pages", "/configset"]
+
+volumes:
+  solr-data:
+
+networks:
+  default:
+    name: pages-dev
